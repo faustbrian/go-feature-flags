@@ -5,6 +5,13 @@ Versioning.
 
 ## Unreleased
 
+### Changed
+
+- List every enum value and `reflect.Kind` explicitly in the fleet,
+  degraded-mode, reason and nil-dependency switches, and bound diagnostics by
+  ranging over the kept prefix, for the Golib lint floor. Behavior is
+  unchanged.
+
 ## 2.0.2 - 2026-10-22
 
 ### Changed

@@ -410,10 +410,10 @@ func boundDiagnostics(diagnostics []Diagnostic, limits Limits) []Diagnostic {
 		return nil
 	}
 	bounded := make([]Diagnostic, count)
-	for index := range count {
+	for index, diagnostic := range diagnostics[:count] {
 		bounded[index] = Diagnostic{
-			Code:    truncateUTF8(diagnostics[index].Code, limits.MaxDiagnosticBytes),
-			Message: truncateUTF8(diagnostics[index].Message, limits.MaxDiagnosticBytes),
+			Code:    truncateUTF8(diagnostic.Code, limits.MaxDiagnosticBytes),
+			Message: truncateUTF8(diagnostic.Message, limits.MaxDiagnosticBytes),
 		}
 	}
 

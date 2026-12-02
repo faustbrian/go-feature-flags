@@ -189,6 +189,9 @@ func TestValueAccessAndEqualityCoverEveryType(t *testing.T) {
 	}
 	structured := values[len(values)-1]
 	first, _ := structured.Structured()
+	if len(first) == 0 {
+		t.Fatal("Structured() returned no bytes")
+	}
 	first[0] = 'x'
 	second, _ := structured.Structured()
 	if strings.HasPrefix(string(second), "x") {

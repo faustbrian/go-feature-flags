@@ -76,6 +76,11 @@ func isNil(value any) bool {
 	switch reflected.Kind() {
 	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
 		return reflected.IsNil()
+	case reflect.Invalid, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64, reflect.Complex64, reflect.Complex128, reflect.Array, reflect.String,
+		reflect.Struct, reflect.UnsafePointer:
+		fallthrough
 	default:
 		return false
 	}
@@ -561,6 +566,9 @@ func validateStructuredValue(value reflect.Value, limits featureflags.Limits, de
 		}
 
 		return addStructuredBytes(32, limits, budget)
+	case reflect.Invalid, reflect.Complex64, reflect.Complex128, reflect.Chan, reflect.Func, reflect.Interface,
+		reflect.Struct, reflect.UnsafePointer:
+		fallthrough
 	default:
 		return fmt.Errorf("structured value type is unsupported: %w", featureflags.ErrContextLimit)
 	}
@@ -650,9 +658,10 @@ func mapReason(reason featureflags.Reason) of.Reason {
 		return of.SplitReason
 	case featureflags.ReasonTargetingMatch, featureflags.ReasonSchedule, featureflags.ReasonGroupMatch:
 		return of.TargetingMatchReason
-	default:
-		return of.UnknownReason
+	case featureflags.ReasonDegradedFailOpen, featureflags.ReasonDegradedDefault,
+		featureflags.ReasonDegradedLastKnownGood:
 	}
+	return of.UnknownReason
 }
 
 func errorDetail(err error) of.ProviderResolutionDetail {

@@ -69,7 +69,7 @@ func (p *MemoryProvider) Cleanup(
 			return report, nil
 		}
 		report.DiscardedAudit = discarded
-		p.audit[tenant] = append([]AuditEntry(nil), p.audit[tenant][discarded:]...)
+		p.audit[tenant] = append([]AuditEntry(nil), p.audit[tenant][discarded:]...) //nolint:nilaway // discarded >= 1 means this tenant's audit slice holds more than KeepAudit entries.
 	}
 
 	return report, nil

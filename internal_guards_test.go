@@ -19,13 +19,13 @@ func TestEvaluationGuardsRejectCorruptInternalGraphs(t *testing.T) {
 		groups:      map[string]GroupDefinition{},
 		limits:      DefaultLimits(),
 	}
-	if _, err := snapshot.evaluateKey("flag", Context{}, nil, snapshot.limits.MaxEvaluationDepth+1); err == nil {
+	if _, err := snapshot.evaluateKey("flag", Context{}, map[string]bool{}, snapshot.limits.MaxEvaluationDepth+1); err == nil {
 		t.Fatal("evaluateKey(depth) succeeded")
 	}
 	if _, err := snapshot.evaluateKey("flag", Context{}, map[string]bool{"flag": true}, 0); !errors.Is(err, ErrDependencyCycle) {
 		t.Fatalf("evaluateKey(cycle) error = %v", err)
 	}
-	if _, err := snapshot.evaluateKey("missing", Context{}, nil, 0); !errors.Is(err, ErrNotFound) {
+	if _, err := snapshot.evaluateKey("missing", Context{}, map[string]bool{}, 0); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("evaluateKey(missing) error = %v", err)
 	}
 	inactive := definition
@@ -47,7 +47,7 @@ func TestEvaluationGuardsRejectCorruptInternalGraphs(t *testing.T) {
 	if _, err := snapshot.evaluateKey("grouped", Context{}, make(map[string]bool), 0); err == nil {
 		t.Fatal("evaluateKey(group strategy failure) succeeded")
 	}
-	if _, _, err := snapshot.evaluateGroup(definition, "bad", Context{}, nil, snapshot.limits.MaxGroupDepth+1); err == nil {
+	if _, _, err := snapshot.evaluateGroup(definition, "bad", Context{}, map[string]bool{}, snapshot.limits.MaxGroupDepth+1); err == nil {
 		t.Fatal("evaluateGroup(depth) succeeded")
 	}
 	if _, matched, err := snapshot.evaluateGroup(

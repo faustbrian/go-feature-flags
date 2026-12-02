@@ -422,14 +422,17 @@ func TestFactAndReasonMappingsAreComplete(t *testing.T) {
 		t.Fatalf("mapFact(max int64 as uint64) = (%d, %t)", value, ok)
 	}
 	for reason, want := range map[featureflags.Reason]of.Reason{
-		featureflags.ReasonDefault:          of.DefaultReason,
-		featureflags.ReasonDependencyFailed: of.DefaultReason,
-		featureflags.ReasonInactive:         of.DisabledReason,
-		featureflags.ReasonRollout:          of.SplitReason,
-		featureflags.ReasonTargetingMatch:   of.TargetingMatchReason,
-		featureflags.ReasonSchedule:         of.TargetingMatchReason,
-		featureflags.ReasonGroupMatch:       of.TargetingMatchReason,
-		featureflags.Reason("future"):       of.UnknownReason,
+		featureflags.ReasonDefault:               of.DefaultReason,
+		featureflags.ReasonDependencyFailed:      of.DefaultReason,
+		featureflags.ReasonInactive:              of.DisabledReason,
+		featureflags.ReasonRollout:               of.SplitReason,
+		featureflags.ReasonTargetingMatch:        of.TargetingMatchReason,
+		featureflags.ReasonSchedule:              of.TargetingMatchReason,
+		featureflags.ReasonGroupMatch:            of.TargetingMatchReason,
+		featureflags.ReasonDegradedFailOpen:      of.UnknownReason,
+		featureflags.ReasonDegradedDefault:       of.UnknownReason,
+		featureflags.ReasonDegradedLastKnownGood: of.UnknownReason,
+		featureflags.Reason("future"):            of.UnknownReason,
 	} {
 		if got := mapReason(reason); got != want {
 			t.Fatalf("mapReason(%q) = %q, want %q", reason, got, want)

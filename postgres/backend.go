@@ -59,7 +59,7 @@ func (backend *Backend) Load(ctx context.Context, tenant string) ([]byte, uint64
 	var data []byte
 	var revision uint64
 	err := backend.db.QueryRow(ctx, `SELECT document, revision
-FROM feature_flag_tenant_state WHERE tenant = $1`, tenant).Scan(&data, &revision)
+FROM feature_flag_tenant_state WHERE tenant = $1`, tenant).Scan(&data, &revision) //nolint:nilaway // DB.QueryRow returns a row whose Scan reports failures; it never returns nil.
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, false, nil
 	}
