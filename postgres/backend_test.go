@@ -41,8 +41,15 @@ func (row stubRow) Scan(destinations ...any) error {
 	if row.err != nil {
 		return row.err
 	}
-	for index, value := range row.values {
-		switch destination := destinations[index].(type) {
+	if len(destinations) < len(row.values) {
+		return errors.New("stub row: too few scan destinations")
+	}
+	for index, target := range destinations {
+		if index == len(row.values) {
+			break
+		}
+		value := row.values[index]
+		switch destination := target.(type) {
 		case *[]byte:
 			*destination = append([]byte(nil), value.([]byte)...)
 		case *uint64:

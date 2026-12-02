@@ -66,7 +66,7 @@ func TestProviderLoaderRevisionDistinguishesGroupPrecedence(t *testing.T) {
 		}
 		revisions = append(revisions, candidate.Revision)
 	}
-	if revisions[0] == revisions[1] {
+	if len(revisions) != 2 || revisions[0] == revisions[1] {
 		t.Error("loader reused a revision for differently ordered native graphs")
 	}
 }

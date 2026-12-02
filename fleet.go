@@ -687,7 +687,7 @@ func (fleet *Fleet) Bootstrap(ctx context.Context) (ActiveSnapshot, error) {
 	defer fleet.bootstrapWG.Done()
 
 	bootstrapCtx, cancel := context.WithCancel(ctx)
-	stopLifecycle := context.AfterFunc(fleet.lifecycleCtx, cancel)
+	stopLifecycle := context.AfterFunc(fleet.lifecycleCtx, cancel) //nolint:contextcheck // AfterFunc watches the fleet lifecycle to cancel the bootstrap context, which derives from ctx.
 	defer func() {
 		stopLifecycle()
 		cancel()
@@ -952,9 +952,11 @@ func (fleet *Fleet) classifyRefreshFailure(err error) FleetFailureCode {
 		FleetFailureBulkhead, FleetFailureThrottled, FleetFailureConcurrency,
 		FleetFailureBudgetExhausted:
 		return classified
-	default:
-		return FleetFailureProvider
+	case FleetFailureNone, FleetFailureInvalidSnapshot, FleetFailureStaleSnapshot, FleetFailureLoadLimit,
+		FleetFailureWaiterLimit, FleetFailureCancelled, FleetFailureStopped, FleetFailureScheduler,
+		FleetFailureCacheLoad, FleetFailureCacheStore, FleetFailureWatcher, FleetFailureInvalidation:
 	}
+	return FleetFailureProvider
 }
 
 func (fleet *Fleet) markStopped() {
@@ -1391,9 +1393,9 @@ func (fleet *Fleet) evaluate(key string, expected Type, evaluationContext Contex
 		}
 		result.reason = ReasonDegradedLastKnownGood
 		return result, nil
-	default:
-		return evaluationResult{}, ErrSnapshotStale
+	case DegradedFailClosed:
 	}
+	return evaluationResult{}, ErrSnapshotStale
 }
 
 func (fleet *Fleet) now() time.Time {

@@ -268,6 +268,9 @@ func TestCleanupSeparatesPurgeCutoffAndAuditBoundaries(t *testing.T) {
 	if err != nil || report.DiscardedStages != 1 {
 		t.Fatalf("Cleanup(after cutoff) = (%#v, %v)", report, err)
 	}
+	if provider.staged["tenant"] == nil {
+		t.Fatal("tenant has no staged changes")
+	}
 	provider.staged["tenant"][99] = StagedChange{ID: 99, Definition: Definition{Key: "flag"}, ApplyAt: time.Time{}}
 	provider.staged["tenant"][100] = StagedChange{ID: 100, Definition: Definition{Key: "flag"}, ApplyAt: cutoff}
 	provider.staged["tenant"][101] = StagedChange{
@@ -667,6 +670,9 @@ func TestMemoryAndStagingPreserveOrderCapacityAndRemainingAssignments(t *testing
 	provider.groups["tenant"] = map[string]GroupDefinition{"g1": {Key: "g1"}, "g2": {Key: "g2"}}
 	record := provider.tenants["tenant"]["a"]
 	record.definition.Groups = []string{"g1", "g2"}
+	if provider.tenants["tenant"] == nil {
+		t.Fatal("tenant has no records")
+	}
 	provider.tenants["tenant"]["a"] = record
 	updated, err := provider.RemoveGroup(t.Context(), "tenant", "a", "g1", record.definition.Version, "actor")
 	if err != nil || len(updated.Groups) != 1 || updated.Groups[0] != "g2" {

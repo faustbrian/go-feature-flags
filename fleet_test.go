@@ -855,7 +855,7 @@ func TestFleetExecutorCannotBypassOperationContext(t *testing.T) {
 			})
 			config := validFleetConfig(&fleetTestClock{now: now}, loader)
 			config.Executor = RefreshExecuteFunc(func(_ context.Context, operation RefreshOperation) (SnapshotCandidate, error) {
-				return operation(operationContext())
+				return operation(operationContext()) //nolint:contextcheck // each case supplies the operation context under test.
 			})
 			fleet, err := NewFleet(config)
 			if err != nil {
