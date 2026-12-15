@@ -1,9 +1,22 @@
 package featureflags
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+)
+
+// Evaluator is a source a Flag evaluates against: a Snapshot or a *Fleet. It is
+// sealed by an unexported method, so a Fleet keeps its freshness checks and
+// degraded policies when evaluated through a handle.
+type Evaluator interface {
+	evaluate(key string, expected Type, context Context) (evaluationResult, error)
+}
+
+var (
+	_ Evaluator = Snapshot{}
+	_ Evaluator = (*Fleet)(nil)
 )
 
 // Flag is a typed handle for one feature key. Declare it once, typically as a
@@ -58,13 +71,17 @@ func DecimalFlag(key string) Flag[string] {
 }
 
 // StructuredFlag returns a handle for a JSON feature whose selected value is
-// decoded into T with encoding/json. Fields absent from T are ignored, so a
-// definition can gain fields before every reader is updated. A value that does
-// not decode into T is an evaluation error, not a silent zero value.
+// decoded into T with encoding/json. JSON fields unknown to T are ignored, and
+// fields of T that are missing or renamed in the JSON decode to their zero
+// values, so check required fields after evaluation. A JSON null, or a value
+// that does not decode into T, is an evaluation error naming the key.
 func StructuredFlag[T any](key string) Flag[T] {
 	return Flag[T]{key: key, typ: TypeStructured, decode: func(value Value) (T, error) {
 		var decoded T
 		raw, _ := value.structuredValue()
+		if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return decoded, errors.New("structured value is JSON null")
+		}
 		if err := json.Unmarshal(raw, &decoded); err != nil {
 			return decoded, fmt.Errorf("decode structured value as %T: %w", decoded, err)
 		}
@@ -78,14 +95,18 @@ func (f Flag[T]) Key() string { return f.key }
 // Type returns the native feature type the handle requires.
 func (f Flag[T]) Type() Type { return f.typ }
 
-// Evaluate evaluates the flag against snapshot with the same tenant, context,
-// type and reason rules as the Snapshot method for its type. A definition of
-// another type is an error and is never coerced.
-func (f Flag[T]) Evaluate(snapshot Snapshot, context Context) (Detail[T], error) {
+// Evaluate evaluates the flag against source, a Snapshot or a *Fleet, with the
+// same tenant, context, type, reason, freshness and degraded-policy rules as
+// that source's method for the flag's type. A definition of another type is an
+// error and is never coerced.
+func (f Flag[T]) Evaluate(source Evaluator, context Context) (Detail[T], error) {
 	if f.decode == nil {
 		return Detail[T]{}, errors.New("feature flag handle is not initialized; construct it with a Flag constructor")
 	}
-	result, err := snapshot.evaluate(f.key, f.typ, context)
+	if fleet, isFleet := source.(*Fleet); source == nil || (isFleet && fleet == nil) {
+		return Detail[T]{}, fmt.Errorf("feature %q: evaluation source is nil", f.key)
+	}
+	result, err := source.evaluate(f.key, f.typ, context)
 	if err != nil {
 		return Detail[T]{}, err
 	}

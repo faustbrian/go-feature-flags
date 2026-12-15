@@ -2,15 +2,19 @@
 
 [Documentation index](README.md)
 
-Each recipe's code is an excerpt of a compiler-checked example. The full
-runnable version, with its verified output, is named under the block; run it
-with `go test -run '<name>' .` from the repository root.
+Each recipe's code is an excerpt of a compiler-checked example or test. The
+full runnable version, with its verified output, is named under the block.
+Run root examples with `go test -run '<name>' .` from the repository root;
+recipes backed by another package name it, as in
+`go test -run '<name>' ./featureflagstest`.
 
 ## Typed flag handles
 
 Declare each flag once as a typed handle. Call sites then evaluate it without
 repeating the key or choosing a value type, and a definition of another type
-is an error rather than a coerced value.
+is an error rather than a coerced value. `Evaluate` accepts a `Snapshot` or a
+`*Fleet`; through a Fleet it keeps the Fleet's freshness check and degraded
+policies.
 
 ```go
 var newCheckout = featureflags.BoolFlag("checkout.new")
@@ -69,8 +73,10 @@ Every subject enabled at 10% stays enabled at 50%. Runnable version:
 ## Structured values
 
 Store JSON configuration as a structured value and decode it into an
-application type through `StructuredFlag[T]`. Fields missing from `T` are
-ignored; a value that does not decode into `T` is an evaluation error.
+application type through `StructuredFlag[T]`. JSON fields unknown to `T` are
+ignored, and fields of `T` that are missing or renamed in the JSON decode to
+zero values, so check required fields. A JSON `null` or a value that does not
+decode into `T` is an evaluation error.
 
 ```go
 type checkoutConfig struct {
@@ -175,13 +181,16 @@ Nothing is applied before `launch`. Runnable version:
 
 ## Pinning flags in application tests
 
-Build a fixed snapshot with `featureflagstest.Snapshot` and pass it to the
-code under test as a dependency. Nothing global or context-scoped changes, so
-tests stay parallel-safe.
+Build a fixed snapshot with `featureflagstest.SnapshotForTenant` and pass it
+to the code under test as a dependency. Nothing global or context-scoped
+changes, so tests stay parallel-safe. The snapshot is tenant-bound like a
+production one, so code that passes a missing or wrong tenant fails with
+`ErrTenantMismatch`. `featureflagstest.Snapshot` is the untenanted variant for
+code that has no tenant.
 
 ```go
 func TestCheckoutPage(t *testing.T) {
-    snapshot := featureflagstest.Snapshot(t, map[string]featureflags.Value{
+    snapshot := featureflagstest.SnapshotForTenant(t, "tenant-a", map[string]featureflags.Value{
         "checkout.new": featureflags.BooleanValue(true),
         "ui.theme":     featureflags.StringValue("dark"),
     })
@@ -190,10 +199,10 @@ func TestCheckoutPage(t *testing.T) {
 }
 ```
 
-Every pinned key evaluates to its value with `ReasonDefault` for any subject
-and tenant. An invalid key or value fails the test. Runnable version:
-`TestSnapshotPinsValuesForCodeUnderTest` in
-[featureflagstest/snapshot_test.go](../featureflagstest/snapshot_test.go).
+Every pinned key evaluates to its value with `ReasonDefault` for any subject.
+An invalid tenant, key or value fails the test. Runnable versions:
+`go test -run 'TestSnapshotForTenantIsTenantBound|TestSnapshotPinsValuesForCodeUnderTest' ./featureflagstest`
+([featureflagstest/snapshot_test.go](../featureflagstest/snapshot_test.go)).
 
 ## Provider conformance
 
@@ -210,5 +219,5 @@ func TestProviderConformance(t *testing.T) {
 }
 ```
 
-Runnable version: `TestProviderConformance` in
-[memory/conformance_test.go](../memory/conformance_test.go).
+Runnable version: `go test -run TestProviderConformance ./memory`
+([memory/conformance_test.go](../memory/conformance_test.go)).

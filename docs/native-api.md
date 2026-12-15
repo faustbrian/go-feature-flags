@@ -63,6 +63,32 @@ provider mutations. Custom strategies must preserve immutable behavior and be
 safe for concurrent calls; callbacks are synchronous, not panic-isolated or
 forcibly deadline-bounded. Context maps are borrowed during evaluation.
 
+## Flag handles
+
+`BoolFlag`, `StringFlag`, `IntegerFlag`, `FloatFlag`, `DecimalFlag` and
+`StructuredFlag[T]` return an immutable `Flag[T]` that fixes a key and its
+native type. They mirror the typed `Snapshot` and `Fleet` methods one for one.
+`Evaluate(source, context)` accepts a `Snapshot` or a `*Fleet` through the
+sealed `Evaluator` interface and returns the same `Detail[T]` as that source's
+typed method, so a Fleet keeps its freshness check and degraded policies.
+Type mismatches are errors and values are never coerced.
+
+`StructuredFlag[T]` decodes JSON with `encoding/json`. Fields unknown to `T`
+are ignored, and fields of `T` that are missing or renamed in the JSON decode
+to zero values, so validate required fields after evaluation. A JSON `null`
+or a value that does not decode into `T` is an error naming the key.
+
+## Test snapshots
+
+`featureflagstest.Snapshot(t, values)` returns a validated, untenanted
+snapshot that pins each key to its value with `ReasonDefault`; any tenant
+evaluates against it. `featureflagstest.SnapshotForTenant(t, tenant, values)`
+builds the same pins through the memory provider, bound to `tenant` like a
+production snapshot, so a missing or wrong tenant fails with
+`ErrTenantMismatch`. Both fail the test on an invalid key or value and are
+passed to the code under test as a dependency; neither changes global or
+context state.
+
 ## Determinism
 
 Rollout bucketing hashes framed fields using the frozen version-1 mapping.

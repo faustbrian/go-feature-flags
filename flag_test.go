@@ -40,6 +40,18 @@ func handleSnapshot(t *testing.T) featureflags.Snapshot {
 			Lifecycle: featureflags.LifecycleActive,
 		},
 		{
+			Key:       "checkout.null",
+			Type:      featureflags.TypeStructured,
+			Default:   structured(` null `),
+			Lifecycle: featureflags.LifecycleActive,
+		},
+		{
+			Key:       "checkout.renamed",
+			Type:      featureflags.TypeStructured,
+			Default:   structured(`{"maximum_items":10}`),
+			Lifecycle: featureflags.LifecycleActive,
+		},
+		{
 			Key:       "checkout.broken",
 			Type:      featureflags.TypeStructured,
 			Default:   structured(`{"max_items":"ten"}`),
@@ -76,18 +88,12 @@ func TestTypedHandlesEvaluateWithoutKeysOrTypesAtCallSite(t *testing.T) {
 		t.Fatalf("BoolFlag.Evaluate(unmatched) = %+v, %v", other, err)
 	}
 
-	if detail, err := featureflags.StringFlag("banner.text").Evaluate(snapshot, context); err != nil || detail.Value != "hello" {
-		t.Fatalf("StringFlag.Evaluate() = %+v, %v", detail, err)
-	}
-	if detail, err := featureflags.IntegerFlag("cart.max").Evaluate(snapshot, context); err != nil || detail.Value != 25 {
-		t.Fatalf("IntegerFlag.Evaluate() = %+v, %v", detail, err)
-	}
-	if detail, err := featureflags.FloatFlag("sample.rate").Evaluate(snapshot, context); err != nil || detail.Value != 0.25 {
-		t.Fatalf("FloatFlag.Evaluate() = %+v, %v", detail, err)
-	}
-	if detail, err := featureflags.DecimalFlag("fee.rate").Evaluate(snapshot, context); err != nil || detail.Value != "1.50" {
-		t.Fatalf("DecimalFlag.Evaluate() = %+v, %v", detail, err)
-	}
+	assertHandleMatchesSnapshot(t, featureflags.StringFlag("banner.text"), snapshot, context, snapshot.String, "hello")
+	assertHandleMatchesSnapshot(t, featureflags.IntegerFlag("cart.max"), snapshot, context, snapshot.Integer, int64(25))
+	assertHandleMatchesSnapshot(t, featureflags.FloatFlag("sample.rate"), snapshot, context, snapshot.Float, 0.25)
+	assertHandleMatchesSnapshot(t, featureflags.DecimalFlag("fee.rate"), snapshot, context, snapshot.Decimal, "1.50")
+	assertHandleMatchesSnapshot(t, featureflags.StructuredFlag[json.RawMessage]("checkout.limits"), snapshot, context, snapshot.Structured,
+		json.RawMessage(`{"max_items":10,"regions":["eu"],"added_later":true}`))
 	limits, err := featureflags.StructuredFlag[checkoutLimits]("checkout.limits").Evaluate(snapshot, context)
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +104,31 @@ func TestTypedHandlesEvaluateWithoutKeysOrTypesAtCallSite(t *testing.T) {
 	raw, err := featureflags.StructuredFlag[json.RawMessage]("checkout.limits").Evaluate(snapshot, context)
 	if err != nil || !json.Valid(raw.Value) || !strings.Contains(string(raw.Value), "added_later") {
 		t.Fatalf("StructuredFlag[json.RawMessage].Evaluate() = %s, %v", raw.Value, err)
+	}
+}
+
+func assertHandleMatchesSnapshot[T any](
+	t *testing.T,
+	flag featureflags.Flag[T],
+	snapshot featureflags.Snapshot,
+	context featureflags.Context,
+	method func(string, featureflags.Context) (featureflags.Detail[T], error),
+	want T,
+) {
+	t.Helper()
+	got, err := flag.Evaluate(snapshot, context)
+	if err != nil {
+		t.Fatalf("%s Evaluate() error = %v", flag.Key(), err)
+	}
+	direct, err := method(flag.Key(), context)
+	if err != nil {
+		t.Fatalf("%s Snapshot method error = %v", flag.Key(), err)
+	}
+	if !reflect.DeepEqual(got, direct) {
+		t.Fatalf("%s Evaluate() = %+v, Snapshot method = %+v", flag.Key(), got, direct)
+	}
+	if !reflect.DeepEqual(got.Value, want) {
+		t.Fatalf("%s Evaluate().Value = %v, want %v", flag.Key(), got.Value, want)
 	}
 }
 
@@ -149,6 +180,24 @@ func TestTypedHandleFailures(t *testing.T) {
 	}
 	if !reflect.DeepEqual(detail, featureflags.Detail[checkoutLimits]{}) {
 		t.Fatalf("Evaluate(undecodable) detail = %+v, want zero", detail)
+	}
+	if _, err := featureflags.StructuredFlag[checkoutLimits]("checkout.null").Evaluate(snapshot, context); err == nil ||
+		!strings.Contains(err.Error(), `feature "checkout.null"`) || !strings.Contains(err.Error(), "JSON null") {
+		t.Fatalf("Evaluate(JSON null) error = %v", err)
+	}
+	if _, err := featureflags.StructuredFlag[*checkoutLimits]("checkout.null").Evaluate(snapshot, context); err == nil {
+		t.Fatal("Evaluate(JSON null into pointer) error = nil")
+	}
+	renamed, err := featureflags.StructuredFlag[checkoutLimits]("checkout.renamed").Evaluate(snapshot, context)
+	if err != nil || renamed.Value.MaxItems != 0 || renamed.Value.Regions != nil {
+		t.Fatalf("Evaluate(renamed field) = %+v, %v, want zero fields", renamed, err)
+	}
+	if _, err := featureflags.BoolFlag("checkout.redesign").Evaluate(nil, context); err == nil || !strings.Contains(err.Error(), "source is nil") {
+		t.Fatalf("Evaluate(nil source) error = %v", err)
+	}
+	var nilFleet *featureflags.Fleet
+	if _, err := featureflags.BoolFlag("checkout.redesign").Evaluate(nilFleet, context); err == nil || !strings.Contains(err.Error(), "source is nil") {
+		t.Fatalf("Evaluate(nil fleet) error = %v", err)
 	}
 	var zero featureflags.Flag[bool]
 	if _, err := zero.Evaluate(snapshot, context); err == nil || !strings.Contains(err.Error(), "not initialized") {

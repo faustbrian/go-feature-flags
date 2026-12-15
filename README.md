@@ -45,11 +45,12 @@ detail, err := newCheckout.Evaluate(snapshot, featureflags.Context{
 })
 ```
 
-In tests, pin values with `featureflagstest.Snapshot` and pass the snapshot
-to the code under test:
+`Evaluate` also accepts a `*Fleet`, keeping its freshness check and degraded
+policies. In tests, pin values with `featureflagstest.SnapshotForTenant` and
+pass the snapshot to the code under test:
 
 ```go
-snapshot := featureflagstest.Snapshot(t, map[string]featureflags.Value{
+snapshot := featureflagstest.SnapshotForTenant(t, "tenant-a", map[string]featureflags.Value{
     "checkout.new": featureflags.BooleanValue(true),
 })
 ```
