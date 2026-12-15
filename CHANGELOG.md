@@ -5,6 +5,8 @@ Versioning.
 
 ## Unreleased
 
+## 2.1.0 - 2026-12-15
+
 ### Added
 
 - Add typed flag handles: `BoolFlag`, `StringFlag`, `IntegerFlag`,
