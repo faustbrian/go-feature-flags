@@ -30,9 +30,33 @@ go get github.com/faustbrian/go-feature-flags/v2@v2.0.0
 
 ## Quick start
 
+Declare flags once as typed handles and evaluate them against a snapshot:
+
+```go
+var newCheckout = featureflags.BoolFlag("checkout.new")
+
+snapshot, err := provider.Snapshot(ctx, "tenant-a")
+if err != nil {
+    return err
+}
+detail, err := newCheckout.Evaluate(snapshot, featureflags.Context{
+    Tenant:  "tenant-a",
+    Subject: "customer-123",
+})
+```
+
+In tests, pin values with `featureflagstest.Snapshot` and pass the snapshot
+to the code under test:
+
+```go
+snapshot := featureflagstest.Snapshot(t, map[string]featureflags.Value{
+    "checkout.new": featureflags.BooleanValue(true),
+})
+```
+
 See the [compiler-checked quick start](example_test.go) for a complete native
-provider example. Percentage rollout examples and threshold semantics are in
-the [cookbook](docs/cookbook.md).
+provider example. Percentage rollout, structured values and every other recipe
+have runnable code in the [cookbook](docs/cookbook.md).
 
 ## Packages
 
@@ -43,7 +67,7 @@ the [cookbook](docs/cookbook.md).
 | `postgres` | atomic PostgreSQL document backend and provider |
 | `valkey` | atomic Valkey document backend and provider |
 | `openfeature` | fixed-tenant OpenFeature provider adapter |
-| `featureflagstest` | provider conformance suite for custom backends |
+| `featureflagstest` | provider conformance suite for custom backends and pinned snapshots for application tests |
 
 ## Guarantees and boundaries
 

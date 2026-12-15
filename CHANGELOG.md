@@ -5,6 +5,20 @@ Versioning.
 
 ## Unreleased
 
+### Added
+
+- Add typed flag handles: `BoolFlag`, `StringFlag`, `IntegerFlag`,
+  `FloatFlag`, `DecimalFlag` and `StructuredFlag[T]` return a `Flag[T]` whose
+  `Evaluate(snapshot, context)` returns a typed `Detail[T]`, so call sites
+  repeat no key or value type. `StructuredFlag[T]` decodes JSON into `T` and
+  reports values that do not decode as errors.
+- Add `featureflagstest.Snapshot(t, values)`, a validated snapshot that pins
+  each key to a value for application tests and is passed in as a
+  dependency.
+- Add runnable Go code to every cookbook recipe and examples for percentage
+  rollout, structured values, allow lists, schedules, request-consistent
+  evaluation and scheduled activation.
+
 ### Changed
 
 - List every enum value and `reflect.Kind` explicitly in the fleet,

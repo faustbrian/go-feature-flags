@@ -1,7 +1,8 @@
-// Package featureflagstest provides selected shared provider/Fleet assertions.
-// Factory must return isolated test state and own external client/service
-// cleanup; helpers mutate fixed tenant-a keys and use runner-bounded contexts.
-// Passing does not qualify every transport, topology, failure or specification.
+// Package featureflagstest provides selected shared provider/Fleet assertions
+// and pinned snapshots for application tests. Factory must return isolated
+// test state and own external client/service cleanup; helpers mutate fixed
+// tenant-a keys and use runner-bounded contexts. Passing does not qualify
+// every transport, topology, failure or specification.
 package featureflagstest
 
 import (
