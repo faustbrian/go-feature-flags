@@ -1,0 +1,61 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "nil-flow",
+      "path": "durable.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "e1682f22568004a34515cc8b83a444c1b2b94fabce98653f26752196f56c9007",
+      "count": 2
+    },
+    {
+      "rule_id": "redundant-bool-comparison",
+      "path": "fleet_test.go",
+      "message_key": "omit-comparison",
+      "source_fingerprint": "a72c3c727a84fa2aeb03fe88ff521440f596a943277a746719af7292225927c0",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "memory.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "4809d1ea5802fbf92167c5a300d6844f6f5da180abd091e070feab689003b517",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "memory.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "a5dc28d63fa3d3093631e2b235ef6a99ccae4bdefca2665eacd847d8a99332b9",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "memory.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "b9070727f4b267a67d0431510b4ea674547f365d5edb6fb7533c4c9456671924",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "memory.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "d02010b49775e12e47a5db2175bbe70236038a72cdfcb0800bed1e6b2afd990c",
+      "count": 1
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "mutation_boundaries_test.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "56715499bb81bd3ea88175c9cded49b0f1b5e39d785ee3fbfee811e71436a983",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "staged.go",
+      "message_key": "nil-map-write",
+      "source_fingerprint": "98e58995cb3206e37753bd2eed5fda50f9d944b3aee52c97cfd65f5d9ead0c57",
+      "count": 1
+    }
+  ]
+}
