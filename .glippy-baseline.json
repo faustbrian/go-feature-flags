@@ -9,6 +9,41 @@
       "count": 2
     },
     {
+      "rule_id": "context/no-background",
+      "path": "featureflagstest/conformance.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "a8a7d8c3f8780683be03e3f6cf74d233d395c5454e4e24350ef08db594f358b6",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "featureflagstest/conformance.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "de524cfaa78c5c3016ffe1c1bfb66a91c7e6ed90d7914f57614ffe677a3e1c94",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "featureflagstest/snapshot.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "4b369faece0fd19e4fcf1d4dab02c8be59852616f256996a1a80c41e650a50c9",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "fleet.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "9ed080dab825285027ac79691176a0f73fa4145760cc71356644a50e7d8713d0",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-stored-context",
+      "path": "fleet.go",
+      "message_key": "nostoredcontext",
+      "source_fingerprint": "7a8920eed7bc263aa68331b503d7e74e796f52cc59c66f84cedd4e4e4d37b07c",
+      "count": 1
+    },
+    {
       "rule_id": "redundant-bool-comparison",
       "path": "fleet_test.go",
       "message_key": "omit-comparison",
@@ -49,6 +84,20 @@
       "message_key": "nil-map-write",
       "source_fingerprint": "56715499bb81bd3ea88175c9cded49b0f1b5e39d785ee3fbfee811e71436a983",
       "count": 2
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "openfeature/provider.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "5cf0784927686789f94d08daaf7170f9e27442c19f2dd1a09d3e074401868b52",
+      "count": 1
+    },
+    {
+      "rule_id": "context/no-background",
+      "path": "openfeature/provider.go",
+      "message_key": "nobackground",
+      "source_fingerprint": "a0863396c2e25995b55dc36a57a4f0fe5852dabc5ba923b16cc3b2edb0482389",
+      "count": 1
     },
     {
       "rule_id": "nil-flow",
