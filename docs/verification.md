@@ -3,9 +3,8 @@
 [Documentation index](README.md)
 
 This matrix ties the release-blocking feature-flag risks to executable evidence.
-All commands run against the current source; the shared `golib` workflow
-provisions the declared PostgreSQL and Valkey fixtures for integration and
-coverage gates.
+All commands run against the current source; CI provides PostgreSQL and Valkey
+service containers for the integration tests.
 
 | Risk | Executable evidence |
 |---|---|
@@ -32,20 +31,15 @@ The language-neutral bucketing fixture at `testdata/bucketing-v1.json` freezes
 the complete digest and bucket, not only an implementation-specific result. It
 includes UTF-8, empty input, tenant separation, and length-framing ambiguity.
 
-From the repository root, `make check` and `make ci` run the bounded contract
-through the published `go-library-tools` release pinned in `.golib.yaml`.
-The targeted root race checks concurrent evaluation/activation/invalidation and
-shutdown joining bootstrap/cache work without late starts. Base-free checks
-run seeds/corpus; changed-source CI selects causal active fuzz smoke.
-`make check-full` retains the canonical full gate list, including
-exact coverage and exhaustive mutation, race, fuzz, provider, API,
-documentation, benchmark, vulnerability, secret, license, and SBOM checks.
-The declared PostgreSQL and Valkey fixtures are started by the shared tool.
+From the repository root, `scripts/check.sh` runs the same checks as CI:
+`go vet`, race-enabled tests with the `integration` tag, glippy, govulncheck
+and gosec. CI also runs a 10000-iteration fuzz smoke for each fuzz target,
+gitleaks, apidiff against the pull request's base, dependency review and
+CodeQL.
 
-The canonical benchmark gate runs equivalent in-memory behavior with
-`-benchmem` and a fixed 100 ms minimum sample per benchmark. It publishes
-`ns/op`, implied operations per second, bytes per operation, allocations per
-operation, Go version, OS, and architecture in the gate artifact. Release
+Run the benchmarks with `go test -run '^$' -bench Benchmark -benchmem
+-benchtime=100ms .`, which reports `ns/op`, bytes per operation and
+allocations per operation. Release
 comparisons use at least ten independent `-count=10` samples from the same
 corpus and environment and compare them with `benchstat`; a single benchmark
 run is smoke evidence, not a statistically significant regression claim.
