@@ -4,7 +4,7 @@
 
 1. Read [`AGENTS.md`](AGENTS.md) and the affected package's docs.
 2. Run the affected package's deterministic tests as described below.
-3. Identify owned dependencies and reverse dependants in `modules.json`.
+3. Identify direct consumers when changing a public contract.
 4. Preserve unrelated work and generated/corpus provenance.
 
 ## Changes
@@ -17,8 +17,7 @@ fixture coverage, and interoperability evidence.
 New direct dependencies and dependency updates must follow the
 [dependency governance policy](AGENTS.md#dependencies-and-supply-chain). Package-local
 update bots are forbidden; the root policy owns every module and action update.
-The repository pins `go-library-tools` in `.golib.yaml` and the reusable CI
-workflow by commit SHA.
+CI actions are pinned by commit SHA and tools by version in `tools/go.mod`.
 
 Specification-backed changes must follow the
 [specification governance contract](AGENTS.md#design), update
@@ -26,8 +25,7 @@ the affected stable decision entries, and complete the Specification Decisions
 section of the pull request template. An unresolved interpretation or stale
 source pin is release-blocking; peer behavior cannot silently select policy.
 
-Selected full/release mutation gates must finish with zero surviving viable
-mutants; mutation is not an ordinary local or pull-request prerequisite.
+Mutation testing is optional and local, not a pull-request prerequisite.
 
 Do not add package-local workflows, permanent replacements, machine-specific
 paths, bypass flags, broad mutation exclusions, or aggregate quality metrics
@@ -35,9 +33,9 @@ that hide a failing package.
 
 ## Verification
 
-Use Go 1.27.2 for verification; the module/API minimum remains Go 1.27.0.
-An isolated checkout needs no sibling repositories or coordination goal files.
-Begin with deterministic tests and one active target when its input boundary
+Use the Go version in `.go-version` for verification; the module/API minimum
+remains Go 1.27.0. An isolated checkout needs no sibling repositories. Begin
+with deterministic tests and one active target when its input boundary
 changes, using a disposable cache for each bounded session:
 
 ```bash
@@ -52,57 +50,44 @@ changes, using a disposable cache for each bounded session:
 
 Deterministic tests execute fuzz seeds/corpus, not active fuzzing. The direct
 command above omits `integration` tests and does not qualify durable backends.
-Install the verified public binary version declared in `.golib.yaml` from
-[go-library-tools releases](https://github.com/faustbrian/go-library-tools/releases),
-checking `checksums.txt` against `.golib.yaml` and the archive against that
-checksum set. Add the extracted `golib` binary to `PATH`; do not build Tools
-from source. CI installs and verifies the same published release (while still
-checking out its pinned reusable workflow source).
+
+`scripts/check.sh` runs the same checks as CI: `go vet`, `go test -race`, the
+glippy lint configured in `.glippy.toml`, govulncheck and gosec. `go vet` and
+`go test` use the `integration` build tag. Tool versions are pinned in
+`tools/go.mod`, so the Go toolchain is the only prerequisite. Run one step with
+`scripts/check.sh test` (or `vet`, `lint`, `vuln`, `gosec`).
+`API_BASE=<commit> scripts/check.sh api` fails on incompatible API changes
+since that commit; CI runs it against the pull request's base. CI provides
+PostgreSQL and Valkey service containers and runs a 10000-iteration fuzz smoke
+for each of the five fuzz targets.
+
+For provider changes, provision disposable PostgreSQL and Valkey, then run the
+live integration tests:
 
 ```bash
-make inventory
-make check
-make ci
-make specification-check
-golib mutation --module . --package .
+FEATURE_FLAGS_POSTGRES_DSN='postgres://postgres:postgres@127.0.0.1:5432/feature_flags?sslmode=disable' \
+FEATURE_FLAGS_VALKEY_ADDRESS=127.0.0.1:6379 \
+scripts/check.sh test
 ```
 
-`make check` and `make ci` run the bounded local contract, including declared
-PostgreSQL and Valkey fixtures and the `integration` tag. They are not Docker-
-or database-free. CI also checks repository/cohesion structure. The root race
-selection runs once with a two-minute timeout and checks concurrent evaluation,
-activation/invalidation and shutdown joining bootstrap/cache work while
-preventing late starts. Base-free checks run seeds/corpus; changed-source CI
-selects causal active fuzz smoke. The mutation command is optional, limited
-to one package, one worker and a twenty-minute deadline.
+Report unavailable or failing commands; a local pass is not release
+qualification.
 
-Select full qualification and release rehearsal explicitly:
+glippy accepts the existing findings recorded in `.glippy-baseline.json`; new
+findings fail. Fix a finding, or suppress it inline with
+`//glippy:ignore <rule> <reason>`. Regenerate the baseline after fixing
+findings with:
 
 ```bash
-make check-full
-make specification-check-online
-golib api check
-golib release dry-run --module .
+GOWORK=off go tool -modfile=tools/go.mod glippy lint --config=.glippy.toml --generate-baseline=.glippy-baseline.json ./...
 ```
 
-Full checks retain all five declared fuzz targets at 10000x/20m each,
-benchmarks, provider integration and all original module gates. Online
-specification checking fetches authority/errata sources when applicable.
-Release rehearsal can run locally. Report unavailable or failing commands;
-bounded checks alone do not establish release qualification.
+Secret scanning runs gitleaks with `.gitleaks.toml`. Reviewed false positives
+go in `.gitleaksignore` as exact finding fingerprints.
 
 ## Adding A Module
 
 Follow [repository structure policy](AGENTS.md#repository-structure). New modules
-require an explicit purpose, ownership boundary, dependency review, package
-catalog entry, full quality gates, documentation, changelog, license, security
-policy, compatibility plan, and release dry-run.
-
-## Source Documentation
-
-Install the checksum-pinned public verifier declared in `.golib.yaml`.
-`make source-docs-check` validates objective Go comment, marker, link and
-generated-producer structure; `make check`, `make check-full` and `make ci`
-require it before their existing checks. Shared CI runs the same strict
-contract and includes its result in Required. This is structural enforcement,
-not a substitute for source-truth review or behavioral verification.
+require an explicit purpose, ownership boundary, dependency review, full
+quality gates, documentation, changelog, license, security policy and
+compatibility plan.

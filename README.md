@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/faustbrian/go-feature-flags/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/faustbrian/go-feature-flags/actions/workflows/ci.yml)
 [![CodeQL](https://img.shields.io/badge/CodeQL-required-blue)](https://github.com/faustbrian/go-feature-flags/actions/workflows/ci.yml)
-[![Documentation](https://img.shields.io/badge/docs-structural_checks_in_CI-blue)](docs/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/faustbrian/go-feature-flags/v2.svg)](https://pkg.go.dev/github.com/faustbrian/go-feature-flags/v2)
 [![Release](https://img.shields.io/github/v/release/faustbrian/go-feature-flags?sort=semver)](https://github.com/faustbrian/go-feature-flags/releases)
 [![Go](https://img.shields.io/badge/go-1.27.0-00ADD8?logo=go)](https://go.dev/)
@@ -91,23 +90,17 @@ See [the native reference](docs/native-api.md),
 [support](SUPPORT.md), [security policy](SECURITY.md), [license](LICENSE), and
 [release history](CHANGELOG.md).
 
-See the versioned [Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/README.md)
-and its [Persistence and durability family](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/design-language.md#package-families-and-selection)
-for the shared design language this module follows.
-
 ## Development
 
 ```sh
-make check
-make cohesion
+scripts/check.sh
 ```
 
-The bounded local contract uses the published tool pinned in `.golib.yaml`,
-including disposable PostgreSQL/Valkey fixtures, the `integration` tag and a
-targeted fleet lifecycle race. Base-free checks run fuzz seeds; changed-source
-CI selects active smoke. `make check-full` retains the explicit full campaigns.
-See [contributor verification](CONTRIBUTING.md#verification) for isolated tests,
-tool installation and release rehearsal.
+`scripts/check.sh` runs the same checks as CI, with the `integration` tag. The
+live PostgreSQL and Valkey tests skip unless `FEATURE_FLAGS_POSTGRES_DSN` and
+`FEATURE_FLAGS_VALKEY_ADDRESS` are set; CI provides both. See
+[contributor verification](CONTRIBUTING.md#verification) for isolated tests and
+disposable-service integration.
 
 The minimum source toolchain is Go 1.27.0.
 
