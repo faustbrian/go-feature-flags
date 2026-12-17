@@ -33,4 +33,3 @@
 
 ## Additional guides and reference
 
-- [Source documentation audit](source-documentation-audit.md)
